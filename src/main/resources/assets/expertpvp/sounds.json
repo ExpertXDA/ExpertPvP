@@ -1,0 +1,74 @@
+{
+  "duel.soft_ping": {
+    "subtitle": "expertpvp.subtitle.duel",
+    "sounds": [
+      {
+        "name": "expertpvp:duel/soft_ping",
+        "stream": false
+      }
+    ]
+  },
+  "duel.glass_call": {
+    "subtitle": "expertpvp.subtitle.duel",
+    "sounds": [
+      {
+        "name": "expertpvp:duel/glass_call",
+        "stream": false
+      }
+    ]
+  },
+  "duel.ready_sweep": {
+    "subtitle": "expertpvp.subtitle.duel",
+    "sounds": [
+      {
+        "name": "expertpvp:duel/ready_sweep",
+        "stream": false
+      }
+    ]
+  },
+  "duel.low_pulse": {
+    "subtitle": "expertpvp.subtitle.duel",
+    "sounds": [
+      {
+        "name": "expertpvp:duel/low_pulse",
+        "stream": false
+      }
+    ]
+  },
+  "duel.arena_strike": {
+    "subtitle": "expertpvp.subtitle.duel",
+    "sounds": [
+      {
+        "name": "expertpvp:duel/arena_strike",
+        "stream": false
+      }
+    ]
+  },
+  "duel.battle_drum": {
+    "subtitle": "expertpvp.subtitle.duel",
+    "sounds": [
+      {
+        "name": "expertpvp:duel/battle_drum",
+        "stream": false
+      }
+    ]
+  },
+  "duel.energy_surge": {
+    "subtitle": "expertpvp.subtitle.duel",
+    "sounds": [
+      {
+        "name": "expertpvp:duel/energy_surge",
+        "stream": false
+      }
+    ]
+  },
+  "duel.round_fanfare": {
+    "subtitle": "expertpvp.subtitle.duel",
+    "sounds": [
+      {
+        "name": "expertpvp:duel/round_fanfare",
+        "stream": false
+      }
+    ]
+  }
+}

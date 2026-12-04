@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "dev.expertpvp.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["FoodDataAccessor", "ContainerBoundsAccessor", "NumericTabMixin", "PlayerInfoLatencyMixin", "MouseInputMixin", "GuiMixin", "GuiGraphicsAccessor", "ChatComponentAccessor", "RenderPipelinesAccessor", "GuiRendererMixin",
+    "ReplayCapturePaletteMixin", "ReplayCaptureSectionMixin", "ReplayCaptureChunkMixin", "ReplayCaptureClientLevelMixin", "ReplayCaptureClientChunkCacheMixin", "ReplayCapturePacketListenerMixin",
+    "CombatObservationMouseMixin", "CombatObservationAttackMixin", "CombatObservationSwingMixin", "CombatObservationPacketMixin", "MatchLifecycleConnectionMixin", "ReplayEquipmentAssetsAccessor", "ReplayResourceReloadMixin", "ReplayPlayerInfoSkinAccessor", "ReplayTextureCacheAccessor"],
+  "injectors": { "defaultRequire": 1 }
+}

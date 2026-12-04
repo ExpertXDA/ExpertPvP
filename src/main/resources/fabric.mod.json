@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "expertpvp",
+  "version": "${version}",
+  "name": "ExpertPvP",
+  "icon": "assets/expertpvp/icon.png",
+  "description": "Customizable combat HUD, duel alerts, match stats, and in-game 3D replays. Includes Windows media controls.",
+  "authors": ["ExpertX_DA"],
+  "license": "LicenseRef-ExpertPvP",
+  "environment": "client",
+  "mixins": ["expertpvp.mixins.json"],
+  "accessWidener": "expertpvp.accesswidener",
+  "entrypoints": { "client": ["dev.expertpvp.core.ExpertPvPClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": ">=0.141.1+1.21.11"
+  }
+}

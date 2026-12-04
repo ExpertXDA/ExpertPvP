@@ -1,0 +1,3 @@
+accessWidener v2 named
+# Read the already resolved GUI scissor through a typed Mixin accessor.
+accessible class net/minecraft/client/gui/GuiGraphics$ScissorStack

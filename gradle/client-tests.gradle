@@ -1,0 +1,427 @@
+import groovy.json.JsonSlurper
+
+def loomTasks = expertPvPTestTaskTypes
+def compatibilityModsDirectory = file('verification/compat-mods')
+def compatibilityLockFile = file('verification/compatibility-mods.lock.json')
+
+def readCompatibilityLock = {
+    if (!compatibilityLockFile.isFile()) {
+        throw new GradleException("Compatibility lockfile is missing: ${compatibilityLockFile}")
+    }
+    def versions = new JsonSlurper().parse(compatibilityLockFile)
+    if (!(versions instanceof List)) {
+        throw new GradleException('Compatibility lockfile must contain a list')
+    }
+    def filenames = [] as Set
+    versions.collect { version ->
+        if (!(version instanceof Map)) {
+            throw new GradleException('Compatibility lockfile entries must be objects')
+        }
+        def filename = version.filename
+        def checksum = version.sha512
+        if (!(filename instanceof String) || !filename.endsWith('.jar') || filename in ['.', '..'] ||
+                filename.contains('/') || filename.contains('\\') || filename.contains(':') || filename.contains('\u0000')) {
+            throw new GradleException("Invalid compatibility filename: ${filename}")
+        }
+        if (!filenames.add(filename)) {
+            throw new GradleException("Duplicate compatibility filename: ${filename}")
+        }
+        if (!(checksum instanceof String) || !(checksum ==~ /[0-9a-f]{128}/)) {
+            throw new GradleException("Invalid compatibility SHA-512: ${filename}")
+        }
+        [filename: filename, sha512: checksum, file: new File(compatibilityModsDirectory, filename)]
+    }
+}
+
+def sha512File = { File input ->
+    def digest = java.security.MessageDigest.getInstance('SHA-512')
+    input.withInputStream { stream ->
+        byte[] buffer = new byte[1024 * 1024]
+        int count
+        while ((count = stream.read(buffer)) != -1) {
+            digest.update(buffer, 0, count)
+        }
+    }
+    digest.digest().encodeHex().toString()
+}
+
+def lockedCompatibilityMods = providers.provider {
+    readCompatibilityLock().collect { it.file }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'expertpvp-test'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+loom {
+    runs {
+        clientGameTest {
+            vmArg "-Dexpertpvp.evidence=${file('verification/client').absolutePath}"
+        }
+    }
+}
+// Targeted acceptance entrypoints share the compiled GameTest source set.
+[
+    [name: 'music', task: 'Music', classifier: 'music-gametest'],
+    [name: 'duel-outcome', task: 'DuelOutcome', classifier: 'duel-outcome-test']
+].each { fixture ->
+    def inputJar = tasks.register("${fixture.task.uncapitalize()}GametestJar", Jar) {
+        dependsOn tasks.gametestClasses
+        from(sourceSets.gametest.output) { exclude 'fabric.mod.json' }
+        from("src/gametest/manifests/${fixture.name}")
+        archiveClassifier = "${fixture.classifier}-dev"
+    }
+    def runtimeJar = tasks.register("remap${fixture.task}GametestJar", loomTasks.remap) {
+        dependsOn inputJar
+        inputFile = inputJar.flatMap { it.archiveFile }
+        archiveClassifier = fixture.classifier
+        addNestedDependencies = false
+        classpath.from(sourceSets.main.output)
+    }
+    tasks.register("run${fixture.task}ClientTest", loomTasks.client) {
+        dependsOn runtimeJar
+        mods.from(runtimeJar)
+        runDir = layout.buildDirectory.dir("run/${fixture.name}")
+        jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', "-Dexpertpvp.evidence=${file('verification/' + fixture.name + '/client').absolutePath}")
+        if (fixture.name == 'duel-outcome' && providers.gradleProperty('arenaProbe').isPresent()) {
+            jvmArgs.addAll('-Dexpertpvp.arenaProbe=true', "-Dexpertpvp.arenaPath=${providers.gradleProperty('arenaProbe').get()}")
+        }
+        if (fixture.name == 'duel-outcome' && providers.gradleProperty('replayLookProbe').isPresent()) {
+            jvmArgs.add('-Dexpertpvp.replayLookProbe=true')
+        }
+        useXVFB = false
+    }
+}
+
+tasks.register('gametestJar', Jar) {
+    dependsOn gametestClasses
+    from sourceSets.gametest.output
+    archiveClassifier = 'gametest-dev'
+    destinationDirectory = layout.buildDirectory.dir('testmods')
+}
+tasks.register('remapGametestJar', loomTasks.remap) {
+    dependsOn gametestJar
+    inputFile = tasks.gametestJar.archiveFile
+    archiveClassifier = 'gametest'
+    destinationDirectory = layout.buildDirectory.dir('testmods')
+    addNestedDependencies = false
+    classpath.from(sourceSets.main.output)
+}
+tasks.register('runProductionClientTest', loomTasks.client) {
+    dependsOn remapGametestJar
+    mods.from(tasks.remapGametestJar)
+    runDir = layout.buildDirectory.dir('run/production')
+    jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', "-Dexpertpvp.evidence=${file('verification/production').absolutePath}")
+    useXVFB = false
+}
+tasks.register('runCompatibilityClientTest', loomTasks.client) {
+    dependsOn remapGametestJar
+    mods.from(tasks.remapGametestJar, lockedCompatibilityMods)
+    runDir = layout.buildDirectory.dir('run/compatibility')
+    jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', "-Dexpertpvp.evidence=${file('verification/compatibility').absolutePath}")
+    doFirst {
+        def lockedMods = readCompatibilityLock()
+        def expectedNames = lockedMods.collect { it.filename } as Set
+        def actualNames = [] as Set
+        if (compatibilityModsDirectory.exists()) {
+            if (!compatibilityModsDirectory.isDirectory() ||
+                    java.nio.file.Files.isSymbolicLink(compatibilityModsDirectory.toPath())) {
+                throw new GradleException("Compatibility mod path is not a regular directory: ${compatibilityModsDirectory}")
+            }
+            compatibilityModsDirectory.eachFile { candidate ->
+                if (candidate.name.endsWith('.jar')) actualNames.add(candidate.name)
+            }
+        }
+        def unexpectedNames = actualNames - expectedNames
+        if (!unexpectedNames.isEmpty()) {
+            throw new GradleException("Unlisted compatibility JARs: ${unexpectedNames.sort().join(', ')}")
+        }
+        lockedMods.each { lockedMod ->
+            def path = lockedMod.file.toPath()
+            if (!java.nio.file.Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                throw new GradleException("Compatibility JAR is missing or not a regular file: ${lockedMod.filename}")
+            }
+            if (sha512File(lockedMod.file) != lockedMod.sha512) {
+                throw new GradleException("Compatibility JAR checksum mismatch: ${lockedMod.filename}")
+            }
+        }
+    }
+    useXVFB = false
+}
+tasks.register('runReplayP0Test', loomTasks.client) {
+    dependsOn remapGametestJar
+    mods.from(tasks.remapGametestJar)
+    runDir = layout.buildDirectory.dir('run/replay-p0')
+    jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', '-Dexpertpvp.replayP0=true',
+        "-Dexpertpvp.evidence=${file('evidence/0.3.0/p0').absolutePath}")
+    useXVFB = false
+}
+
+tasks.register('runReplayP2Test', loomTasks.client) {
+    dependsOn remapGametestJar
+    mods.from(tasks.remapGametestJar)
+    runDir = layout.buildDirectory.dir('run/replay-p2')
+    jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', '-Dexpertpvp.replayP2=true',
+        "-Dexpertpvp.evidence=${file('evidence/0.3.0/p2').absolutePath}")
+    useXVFB = false
+}
+
+['runReplayP3Test':false,'runReplayP3RestartTest':true].each { taskName,restart ->
+    tasks.register(taskName, loomTasks.client) {
+        dependsOn remapGametestJar
+        mods.from(tasks.remapGametestJar)
+        runDir = layout.buildDirectory.dir('run/replay-p3')
+        jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', '-Dexpertpvp.replayP3=true',
+            "-Dexpertpvp.replayP3Restart=${restart}", "-Dexpertpvp.evidence=${file('evidence/0.3.0/p3').absolutePath}")
+        useXVFB = false
+    }
+}
+
+tasks.register('runReplayP3ConflictTest', loomTasks.client) {
+    dependsOn remapGametestJar
+    mods.from(tasks.remapGametestJar)
+    runDir = layout.buildDirectory.dir('run/replay-p3-conflict')
+    jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', '-Dexpertpvp.replayP3Conflict=true',
+        "-Dexpertpvp.evidence=${file('evidence/0.3.0/p3-conflict').absolutePath}")
+    useXVFB = false
+}
+['Appearance':'replayP4Appearance', 'Player':'replayP4Player'].each { mode, enabledProperty ->
+    tasks.register("runReplayP4${mode}Test", loomTasks.client) {
+        dependsOn remapGametestJar
+        mods.from(tasks.remapGametestJar)
+        def phase = "p4-${mode.toLowerCase(java.util.Locale.ROOT)}"
+        runDir = layout.buildDirectory.dir("run/replay-${phase}")
+        jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', "-Dexpertpvp.${enabledProperty}=true",
+            "-Dexpertpvp.p4AudioSidecar=${providers.gradleProperty('p4AudioSidecar').getOrElse('false')}",
+            "-Dexpertpvp.evidence=${file("evidence/0.3.0/${phase}").absolutePath}")
+        useXVFB = false
+    }
+}
+['Startup':false, 'StartupLegacy':true].each { mode, legacy ->
+    tasks.register("runReplayP4${mode}Test", loomTasks.client) {
+        dependsOn remapGametestJar
+        mods.from(tasks.remapGametestJar)
+        def phase = legacy ? 'p4-startup-legacy' : 'p4-startup'
+        def startupRun = providers.gradleProperty('p4StartupRun').getOrElse('UNSPECIFIED')
+        if (startupRun != 'UNSPECIFIED' && !(startupRun ==~ /[0-9]{8}-[0-9]{6}/)) {
+            throw new GradleException('p4StartupRun must be a bounded YYYYMMDD-HHMMSS identifier')
+        }
+        runDir = layout.buildDirectory.dir("run/replay-${phase}/${startupRun}")
+        jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', '-Dexpertpvp.replayP4Startup=true',
+            "-Dexpertpvp.replayP4StartupLegacy=${legacy}",
+            "-Dexpertpvp.evidence=${file("evidence/0.3.0/${phase}").absolutePath}")
+        doFirst {
+            if (!(startupRun ==~ /[0-9]{8}-[0-9]{6}/)) throw new GradleException('Startup acceptance requires a fresh -Pp4StartupRun=YYYYMMDD-HHMMSS')
+            def target = runDir.get().asFile
+            // Loom may create this directory before doFirst. The runner already rejects an existing path
+            // before launch; tolerate only that newly created ordinary empty directory here.
+            if (target.exists() && (!target.isDirectory() || java.nio.file.Files.isSymbolicLink(target.toPath()) || target.listFiles() == null || target.listFiles().length != 0)) {
+                throw new GradleException("Startup fixture directory is not newly empty; refusing reuse: ${target}")
+            }
+            if (legacy) {
+                copy { from 'src/gametest/resources/p4-legacy-config.json'; into new File(target, 'config/expertpvp'); rename { 'config.json' } }
+            }
+        }
+        useXVFB = false
+    }
+}
+['Review':false, 'ReviewRestart':true].each { mode, restart ->
+    tasks.register("runReplayP4${mode}Test", loomTasks.client) {
+        dependsOn remapGametestJar
+        mods.from(tasks.remapGametestJar)
+        runDir = layout.buildDirectory.dir('run/replay-p4-review')
+        jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', '-Dexpertpvp.replayP4Review=true',
+            "-Dexpertpvp.replayP4ReviewRestart=${restart}",
+            "-Dexpertpvp.evidence=${file('evidence/0.3.0/p4-review').absolutePath}")
+        useXVFB = false
+    }
+}
+
+['Storage':false, 'StorageRestart':true].each { mode, restart ->
+    tasks.register("runReplayP5${mode}Test", loomTasks.client) {
+        dependsOn remapGametestJar
+        mods.from(tasks.remapGametestJar)
+        def storageRun = providers.gradleProperty('p5Run').getOrElse('UNSPECIFIED')
+        if (storageRun != 'UNSPECIFIED' && !(storageRun ==~ /[0-9]{8}-[0-9]{6}/)) throw new GradleException('Invalid p5Run identifier')
+        runDir = layout.buildDirectory.dir("run/replay-p5/${storageRun}")
+        jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', '-Dexpertpvp.replayP5Storage=true',
+            "-Dexpertpvp.replayP5Restart=${restart}", "-Dexpertpvp.evidence=${file('evidence/0.3.0/p5').absolutePath}")
+        doFirst {
+            if (!(storageRun ==~ /[0-9]{8}-[0-9]{6}/)) throw new GradleException('P5 requires an explicit -Pp5Run=YYYYMMDD-HHMMSS')
+            def target=runDir.get().asFile
+            if (java.nio.file.Files.isSymbolicLink(target.toPath())) throw new GradleException('P5 run directory cannot be a link')
+            if (!restart && target.exists() && (!target.isDirectory() || target.listFiles()==null || target.listFiles().length!=0)) throw new GradleException('P5 first run requires a fresh empty directory')
+            if (restart && !target.isDirectory()) throw new GradleException('P5 restart requires the same actual previous game directory')
+        }
+        useXVFB = false
+    }
+}
+
+['Privacy':'p5-privacy', 'Ui':'p5-ui'].each { mode, phase ->
+ tasks.register("runReplayP5${mode}Test", loomTasks.client) {
+    dependsOn remapGametestJar
+    mods.from(tasks.remapGametestJar)
+    def privacyRun = providers.gradleProperty('p5Run').getOrElse('UNSPECIFIED')
+    if (privacyRun != 'UNSPECIFIED' && !(privacyRun ==~ /[0-9]{8}-[0-9]{6}/)) throw new GradleException('Invalid p5Run identifier')
+    runDir = layout.buildDirectory.dir("run/replay-${phase}/${privacyRun}")
+    jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', "-Dexpertpvp.replayP5${mode}=true",
+        "-Dexpertpvp.evidence=${file("evidence/0.3.0/${phase}").absolutePath}")
+    if (mode == 'Ui') {
+        def suppliedSource = providers.gradleProperty('p5UiSource').getOrElse('UNSPECIFIED')
+        jvmArgs.add("-Dexpertpvp.p5UiSource=${suppliedSource}")
+    }
+    doFirst {
+        if (!(privacyRun ==~ /[0-9]{8}-[0-9]{6}/)) throw new GradleException('P5 privacy requires an explicit -Pp5Run=YYYYMMDD-HHMMSS')
+        def target=runDir.get().asFile
+        if (java.nio.file.Files.isSymbolicLink(target.toPath())) throw new GradleException('P5 privacy run directory cannot be a link')
+        if (target.exists() && (!target.isDirectory() || target.listFiles()==null || target.listFiles().length!=0)) throw new GradleException('P5 privacy requires a fresh empty directory')
+    }
+    useXVFB = false
+ }
+}
+
+['ColdStart':'p6-coldstart', 'Stress':'p6-stress', 'Legacy':'p6-legacy'].each { mode, phase ->
+    tasks.register("runReplayP6${mode}Test", loomTasks.client) {
+        dependsOn remapGametestJar
+        mods.from(tasks.remapGametestJar)
+        def p6Run = providers.gradleProperty('p6Run').getOrElse('UNSPECIFIED')
+        runDir = layout.buildDirectory.dir("run/replay-${phase}/${p6Run}")
+        def stressPhase=providers.gradleProperty('p6StressPhase').getOrElse('smoke')
+        def expectedMod=providers.gradleProperty('p6ExpectedMod').getOrElse('')
+        def extraMods=providers.gradleProperty('p6ModsDir').getOrElse('')
+        if (!extraMods.isEmpty()) mods.from(fileTree(extraMods) { include '*.jar' })
+        jvmArgs.addAll('-Xmx2G', '-Dfabric.client.gametest', "-Dexpertpvp.replayP6${mode}=true",
+            "-Dexpertpvp.p6stress.phase=${stressPhase}", "-Dexpertpvp.p6.expectedMod=${expectedMod}",
+            '-Djava.security.manager=allow', "-Dexpertpvp.evidence=${file("evidence/0.3.0/${phase}").absolutePath}")
+        if (mode == 'Legacy') jvmArgs.add("-Dexpertpvp.p6.legacySnapshot=${providers.gradleProperty('p6LegacySnapshot').getOrElse('UNSPECIFIED')}")
+        doFirst {
+            if (!(p6Run ==~ /[0-9]{8}-[0-9]{6}/)) throw new GradleException('P6 needs an explicit fresh run identifier')
+            if (!(stressPhase in ['smoke','cycles','reload','seek','rates','compat'])) throw new GradleException('Unknown P6 stress phase')
+            def target=runDir.get().asFile
+            if (java.nio.file.Files.isSymbolicLink(target.toPath())) throw new GradleException('P6 run path cannot be linked')
+            if (mode != 'Legacy' && target.exists() && (!target.isDirectory() || target.listFiles()==null || target.listFiles().length!=0)) throw new GradleException('P6 requires a new empty game directory')
+            if (mode == 'Legacy') {
+                def seed = file(providers.gradleProperty('p6LegacySnapshot').getOrElse('UNSPECIFIED'))
+                if (!seed.isDirectory()) throw new GradleException('P6 legacy needs an explicit frozen input snapshot')
+                def rows = [:]
+                fileTree(seed).files.each { original ->
+                    def relative = seed.toPath().relativize(original.toPath()).toString().replace('\\', '/')
+                    def destination = new File(target, relative == 'options.txt' ? relative : "config/expertpvp/${relative}")
+                    destination.parentFile.mkdirs()
+                    java.nio.file.Files.copy(original.toPath(), destination.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                    def hash = java.security.MessageDigest.getInstance('SHA-256').digest(original.bytes).encodeHex().toString()
+                    if (!java.util.Arrays.equals(original.bytes, destination.bytes)) throw new GradleException('P6 legacy seed copy mismatch')
+                    rows[relative] = hash
+                }
+                new File(target, 'p6-seed-receipt.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(rows)), 'UTF-8')
+            }
+        }
+        useXVFB = false
+    }
+}
+
+['Common':'common', 'Candidate':'candidate'].each { role, part ->
+    tasks.register("p6${role}ProbeJar", Jar) {
+        dependsOn remapGametestJar
+        archiveFileName = "expertpvp-p6-${part}.jar"
+        destinationDirectory = layout.buildDirectory.dir('p6-probes')
+        from({ zipTree(tasks.remapGametestJar.archiveFile.get().asFile) }) {
+            include "dev/expertpvp/test/p6/${part == 'common' ? 'shared' : 'candidate'}/**"
+            include "expertpvp-p6-${part}.mixins.json"
+        }
+        from("src/gametest/resources/p6-${part}.fabric.mod.json") { rename { 'fabric.mod.json' } }
+    }
+}
+
+tasks.register('runReplayP6BenchmarkTest', loomTasks.client) {
+    dependsOn remapJar, p6CommonProbeJar, p6CandidateProbeJar
+    def runId=providers.gradleProperty('p6Run').getOrElse('UNSPECIFIED')
+    def variant=providers.gradleProperty('p6Variant').getOrElse('UNSPECIFIED')
+    def production=providers.gradleProperty('p6ProductionJar').getOrElse('UNSPECIFIED')
+    def commonOverride=providers.gradleProperty('p6CommonJar').getOrElse('')
+    def candidateOverride=providers.gradleProperty('p6CandidateJar').getOrElse('')
+    mods.setFrom(configurations.productionRuntimeMods,
+        commonOverride.isEmpty() ? tasks.p6CommonProbeJar.archiveFile : file(commonOverride), file(production))
+    if (variant != 'baseline') mods.from(candidateOverride.isEmpty() ? tasks.p6CandidateProbeJar.archiveFile : file(candidateOverride))
+    runDir=layout.buildDirectory.dir("run/replay-p6-benchmark/${runId}")
+    programArgs.addAll('--username','ExpertPvP_P6','--uuid','4f2e7230e68b45dab651c521b3f2685f')
+    jvmArgs.addAll('-Xms2G','-Xmx2G','-XX:+UseG1GC','-XX:NativeMemoryTracking=summary',
+        '-XX:StartFlightRecording=name=P6,settings=profile,dumponexit=true,filename=p6-runtime.jfr,maxsize=64m',
+        '-Xlog:class+load=info:file=p6-class-load.log','-Dfabric.client.gametest',
+        '-Dfabric.client.gametest.disableNetworkSynchronizer=true','-Dexpertpvp.p6.enabled=true',
+        "-Dexpertpvp.p6.mode=${variant}","-Dexpertpvp.p6.runId=${runId}",
+        "-Dexpertpvp.p6.warmupSeconds=${providers.gradleProperty('p6Warmup').getOrElse('60')}",
+        "-Dexpertpvp.p6.measureSeconds=${providers.gradleProperty('p6Seconds').getOrElse('120')}",
+        "-Dexpertpvp.p6.fps=${providers.gradleProperty('p6Fps').getOrElse('260')}",
+        "-Dexpertpvp.p6.soak=${providers.gradleProperty('p6Soak').getOrElse('false')}",
+        "-Dexpertpvp.p6.profile=${providers.gradleProperty('p6Profile').getOrElse('false')}",
+        "-Dexpertpvp.p6.cycle=${providers.gradleProperty('p6Cycle').getOrElse('1')}",
+        "-Dexpertpvp.p6.order=${providers.gradleProperty('p6Order').getOrElse('1')}",
+        "-Dexpertpvp.p6.productionJarSha256=${providers.gradleProperty('p6ProductionSha').getOrElse('UNSUPPLIED')}",
+        "-Dexpertpvp.p6.commonProbeSha256=${providers.gradleProperty('p6CommonSha').getOrElse('UNSUPPLIED')}",
+        "-Dexpertpvp.p6.sourceFingerprint=${providers.gradleProperty('p6SourceFingerprint').getOrElse('UNSUPPLIED')}",
+        "-Dexpertpvp.evidence=${file("evidence/0.3.0/p6-benchmark/${runId}").absolutePath}")
+    doFirst {
+        if (!(runId ==~ /[A-Za-z0-9_.-]{1,100}/) || runId == 'UNSPECIFIED') throw new GradleException('Explicit P6 benchmark identifier required')
+        if (!(variant in ['baseline','00','10','01','11'])) throw new GradleException('Invalid P6 variant')
+        if (!file(production).isFile()) throw new GradleException('Explicit production JAR required')
+        def target=runDir.get().asFile
+        if (java.nio.file.Files.isSymbolicLink(target.toPath())) throw new GradleException('P6 run directory cannot be linked')
+        def seed = file(providers.gradleProperty('p6SeedDir').getOrElse('UNSPECIFIED'))
+        if (!seed.isDirectory()) throw new GradleException('P6 benchmark needs an explicit immutable seed directory')
+        def rows = [:]
+        fileTree(seed).files.each { original ->
+            def relative = seed.toPath().relativize(original.toPath()).toString().replace('\\', '/')
+            def destination = new File(target, relative)
+            destination.parentFile.mkdirs()
+            java.nio.file.Files.copy(original.toPath(), destination.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            if (!java.util.Arrays.equals(original.bytes, destination.bytes)) throw new GradleException('P6 benchmark seed copy mismatch')
+            rows[relative] = java.security.MessageDigest.getInstance('SHA-256').digest(original.bytes).encodeHex().toString()
+        }
+        new File(target, 'p6-seed-receipt.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(rows)), 'UTF-8')
+    }
+    useXVFB=false
+}
+
+tasks.register('runAudioProbe', loomTasks.client) {
+    dependsOn remapGametestJar
+    mods.from(tasks.remapGametestJar)
+    runDir = layout.buildDirectory.dir('run/audio')
+    jvmArgs.addAll('-Xmx2G', '-Dexpertpvp.audioProbe=true', "-Dexpertpvp.evidence=${file('verification/audio').absolutePath}")
+    useXVFB = false
+}
+['Baseline', 'Before', 'Mod', 'Soak'].each { mode ->
+    tasks.register("run${mode}Probe", loomTasks.client) {
+        dependsOn remapGametestJar
+        def probeName = providers.gradleProperty('probeName').getOrElse(mode.toLowerCase())
+        def seconds = providers.gradleProperty('probeSeconds').getOrElse(mode == 'Soak' ? '1800' : '60')
+        def probeFps = providers.gradleProperty('probeFps').getOrElse('260')
+        def probeWarmup = providers.gradleProperty('probeWarmup').getOrElse('60')
+        def validateFps = providers.gradleProperty('probeValidateFps').getOrElse('false')
+        mods.setFrom(configurations.productionRuntimeMods, tasks.remapGametestJar)
+        if (mode == 'Before') mods.from(file('verification/before/ExpertPvP-before-visual-overhaul.jar'))
+        else if (mode != 'Baseline') mods.from(tasks.remapJar)
+        runDir = layout.buildDirectory.dir("run/probe/${probeName}")
+        doFirst {
+            // Seed after Gradle's stale-output cleanup, not before compiling/remapping test mods.
+            def sourceWorld = file('build/run/clientGameTest/saves/New World')
+            if (!sourceWorld.isDirectory()) sourceWorld = file('build/run/production/saves/New World')
+            if (!sourceWorld.isDirectory()) throw new GradleException('Run a client acceptance test to create the isolated QA save first.')
+            copy { from sourceWorld; into runDir.dir('saves/ExpertPvP-QA').get().asFile }
+            def options = runDir.file('options.txt').get().asFile
+            options.parentFile.mkdirs()
+            options.setText('version:4671\nonboardAccessibility:false\nstartedCleanly:true\npauseOnLostFocus:false\nguiScale:2\nenableVsync:false\n', 'UTF-8')
+        }
+        programArgs.addAll('--quickPlaySingleplayer', 'ExpertPvP-QA')
+        jvmArgs.addAll('-Xmx2G', '-Dexpertpvp.performanceProbe=true', "-Dexpertpvp.probeSeconds=${seconds}",
+            "-Dexpertpvp.probeFps=${probeFps}",
+            "-Dexpertpvp.probeWarmupSeconds=${probeWarmup}", "-Dexpertpvp.validateFps=${validateFps}",
+            "-Dexpertpvp.evidence=${file("verification/performance/${probeName}").absolutePath}")
+        useXVFB = false
+    }
+}

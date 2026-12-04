@@ -1,0 +1,5 @@
+# Loom includes the access widener bytes in the generated Minecraft dependency ID.
+/src/main/resources/expertpvp.accesswidener text eol=lf
+/gradlew text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

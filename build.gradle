@@ -1,0 +1,71 @@
+plugins {
+    id 'fabric-loom' version '1.14.10'
+}
+
+version = project.mod_version
+group = 'dev.expertpvp'
+base { archivesName = 'ExpertPvP' }
+repositories { mavenCentral() }
+loom { accessWidenerPath = file('src/main/resources/expertpvp.accesswidener') }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.named('sourcesJar') {
+    from('native/music') { include 'main.cpp', 'build.cmd'; into 'native/music' }
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
+}
+test { useJUnitPlatform() }
+// Avoid native Windows @argfile decoding corrupting Cyrillic project paths.
+if (System.getProperty('os.name').startsWith('Windows')) {
+    tasks.withType(Test).configureEach {
+        doFirst {
+            def entries = classpath.files
+            if (entries.any { !it.absolutePath.chars().allMatch { c -> c < 128 } }) {
+                def baseDir = new File(gradle.gradleUserHomeDir, 'expertpvp-test-classpaths')
+                baseDir.mkdirs()
+                def pathingJar = new File(baseDir, Integer.toHexString(projectDir.absolutePath.hashCode()) + '.jar')
+                def manifest = new java.util.jar.Manifest()
+                manifest.mainAttributes.putValue('Manifest-Version', '1.0')
+                manifest.mainAttributes.putValue('Class-Path', entries.collect { it.toURI().toASCIIString() }.join(' '))
+                new java.util.jar.JarOutputStream(new FileOutputStream(pathingJar), manifest).close()
+                classpath = files(pathingJar)
+            }
+        }
+    }
+}
+// The applied script shares project extensions, while Loom's task classes are loaded here.
+ext.expertPvPTestTaskTypes = [
+    remap: net.fabricmc.loom.task.RemapJarTask,
+    client: net.fabricmc.loom.task.prod.ClientProductionRunTask
+]
+apply from: 'gradle/client-tests.gradle'
+
+jar {
+    from('LICENSE') { rename { "${it}_ExpertPvP" } }
+    from('THIRD_PARTY_NOTICES.md')
+}
+
+dependencyLocking { lockAllConfigurations() }

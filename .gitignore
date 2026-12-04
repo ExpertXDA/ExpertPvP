@@ -1,0 +1,21 @@
+/.gradle/
+/build/
+/run/
+/dist/
+/logs/
+/evidence/
+/releases/
+/config/
+/saves/
+/.idea/
+/.vscode/
+*.iml
+*.log
+__pycache__/
+
+# Local client output, recordings and captures
+/verification/*
+!/verification/compatibility-mods.lock.json
+*.eprj
+*.eprb
+*.jfr
