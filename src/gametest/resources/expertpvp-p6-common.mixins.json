@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.expertpvp.test.p6.shared.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ReplayP6FrameMixin", "ReplayP6MouseAccess"],
+  "injectors": {"defaultRequire": 1}
+}

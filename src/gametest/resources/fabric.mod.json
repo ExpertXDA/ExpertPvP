@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "expertpvp-test",
+  "version": "1.0.0",
+  "environment": "client",
+  "mixins": [
+    "expertpvp-test.mixins.json"
+  ],
+  "entrypoints": {
+    "main": ["dev.expertpvp.test.ReplayP2FixtureMod"],
+    "client": [
+      "dev.expertpvp.test.AudioProbeClient",
+      "dev.expertpvp.test.PerformanceProbeClient",
+      "dev.expertpvp.test.ReplayP6LegacyStartupProbe",
+      "dev.expertpvp.test.ReplayP2FixtureClient"
+    ],
+    "fabric-client-gametest": [
+      "dev.expertpvp.test.ClientAcceptanceTest",
+      "dev.expertpvp.test.DuelStudioAcceptanceTest",
+      "dev.expertpvp.test.ReplayP0AcceptanceTest",
+      "dev.expertpvp.test.ReplayP4PlayerAcceptanceTest"
+    ]
+  }
+}

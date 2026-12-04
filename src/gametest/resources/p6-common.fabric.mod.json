@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "expertpvp-p6-common",
+  "version": "1.0.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.expertpvp.test.p6.shared.ReplayP6AcceptanceTest"],
+    "fabric-client-gametest": ["dev.expertpvp.test.p6.shared.ReplayP6AcceptanceTest"]
+  },
+  "mixins": ["expertpvp-p6-common.mixins.json"],
+  "depends": {"fabricloader": ">=0.18.4", "minecraft": "1.21.11", "fabric-api": "*"}
+}

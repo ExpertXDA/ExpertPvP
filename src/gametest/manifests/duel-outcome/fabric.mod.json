@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"expertpvp-outcome-test","version":"1","environment":"client","entrypoints":{"fabric-client-gametest":["dev.expertpvp.test.LegacyOutcomeAcceptanceTest"]}}

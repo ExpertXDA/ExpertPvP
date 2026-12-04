@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "hudEnabled": false,
+  "theme": "CLASSIC",
+  "accent": 1193046,
+  "secondaryAccent": 6636321,
+  "duelEnabled": false,
+  "widgets": {
+    "health": {"enabled": true,"anchor": "BOTTOM_CENTER","x": -0.12,"y": -0.08,"scale": 0.77,"opacity": 0.81,"layer": 13,"visibility": "GAME"}
+  }
+}

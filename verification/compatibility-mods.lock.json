@@ -1,0 +1,74 @@
+[
+  {
+    "project": "sodium",
+    "version": "mc1.21.11-0.8.14-fabric",
+    "version_id": "rkdTcxoT",
+    "url": "https://cdn.modrinth.com/data/AANobbMI/versions/rkdTcxoT/sodium-fabric-0.8.14%2Bmc1.21.11.jar",
+    "filename": "sodium-fabric-0.8.14+mc1.21.11.jar",
+    "sha512": "04c43f9e8534b87a52c42ffd51b0e344d4ef92dc9cc52da33d13af6a18bf74b05380d2027f1e0db982698d0aff274c42741c1e21b313b0cd75ed3af005fc98d9",
+    "dependencies": []
+  },
+  {
+    "project": "immediatelyfast",
+    "version": "1.14.3+1.21.11-fabric",
+    "version_id": "4EwhsTu7",
+    "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/4EwhsTu7/ImmediatelyFast-Fabric-1.14.3%2B1.21.11.jar",
+    "filename": "ImmediatelyFast-Fabric-1.14.3+1.21.11.jar",
+    "sha512": "2564cb28259352c3aa5759aceca62667de08a7860a40910dad40a043af851a074b2d75cef50b9fa6f1971febb3a5ecebe4067cbd4b60e63ef711b85f4bc21407",
+    "dependencies": []
+  },
+  {
+    "project": "entityculling",
+    "version": "1.12.1",
+    "version_id": "hsBqkNc8",
+    "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/hsBqkNc8/entityculling-fabric-1.12.1-mc1.21.11.jar",
+    "filename": "entityculling-fabric-1.12.1-mc1.21.11.jar",
+    "sha512": "e29d188c0eb37ca0980b906bfd48efc2657fbf606ed3ac2f57dbf585e455a7356129843d490455c0ae0b27c3646eddc97f34d1db238ea0fdcf9d1dac650324a0",
+    "dependencies": [
+      {
+        "version_id": null,
+        "project_id": "P7dR8mSH",
+        "file_name": null,
+        "dependency_type": "required"
+      }
+    ]
+  },
+  {
+    "project": "iris",
+    "version": "1.10.8+1.21.11-fabric",
+    "version_id": "ka9PDlsN",
+    "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ka9PDlsN/iris-fabric-1.10.8%2Bmc1.21.11.jar",
+    "filename": "iris-fabric-1.10.8+mc1.21.11.jar",
+    "sha512": "f0cad4b6af593b6fc25738c4ef5a2b346125f9693d25a0d486858e54798d2ea87b24d1497e1bb4391729d7d9e490f42771f7fb468d4e1420e372d8643f9e2055",
+    "dependencies": [
+      {
+        "version_id": "rkdTcxoT",
+        "project_id": "AANobbMI",
+        "file_name": null,
+        "dependency_type": "required"
+      }
+    ]
+  },
+  {
+    "project": "modmenu",
+    "version": "17.0.1",
+    "version_id": "cLkYaVuL",
+    "url": "https://cdn.modrinth.com/data/mOgUt4GM/versions/cLkYaVuL/modmenu-17.0.1.jar",
+    "filename": "modmenu-17.0.1.jar",
+    "sha512": "cb68cc39c8da66d05a1d2054a0e7b62144881e0cdb5fd681bc4f337b1313fafac394246f4e0aa0c4b6343db9e9750250a00c1bb72689b762da685ce1ccfee51f",
+    "dependencies": [
+      {
+        "version_id": null,
+        "project_id": "P7dR8mSH",
+        "file_name": null,
+        "dependency_type": "required"
+      },
+      {
+        "version_id": null,
+        "project_id": "eXts2L7r",
+        "file_name": null,
+        "dependency_type": "required"
+      }
+    ]
+  }
+]

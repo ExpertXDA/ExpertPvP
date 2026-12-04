@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "dev.expertpvp.test.p6.candidate.mixin",
+  "plugin": "dev.expertpvp.test.p6.candidate.ReplayP6TimingPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ReplayP6GpuAccess"],
+  "injectors": {"defaultRequire": 1}
+}

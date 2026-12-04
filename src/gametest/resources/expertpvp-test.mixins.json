@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "package": "dev.expertpvp.test.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FrameProbeMixin",
+    "ReplayP0ConnectionMixin",
+    "ReplayP0ClientPacketMixin",
+    "ReplayP0KeepAliveMixin",
+    "ReplayP0FrameMixin",
+    "ReplayP4FixtureLabelMixin",
+    "ReplayP4KeepAliveMixin",
+    "ReplayP5FixtureLabelMixin",
+    "ReplayP6FixtureLabelMixin",
+    "ReplayP6ResourceAccountingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

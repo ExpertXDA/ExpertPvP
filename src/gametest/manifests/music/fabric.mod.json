@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"expertpvp-music-test","version":"1","environment":"client","entrypoints":{"fabric-client-gametest":["dev.expertpvp.test.MusicAcceptanceTest"]}}
