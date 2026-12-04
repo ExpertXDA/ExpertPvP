@@ -1,0 +1,183 @@
+{
+  "schema_version": "1.0.0",
+  "id": "expertpvp_round_fanfare",
+  "revision": 1,
+  "seed": 291707,
+  "label": "Начало сражения",
+  "purpose": "Early duel acceptance notification; original procedural preset.",
+  "render": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "duration_s": 1.4,
+    "tail_s": 0,
+    "loop": false
+  },
+  "layers": [
+    {
+      "id": "brass_0",
+      "start_s": 0.03,
+      "length_s": 0.71,
+      "gain_db": -24,
+      "pan": -0.12,
+      "source": {
+        "type": "bandlimited_saw",
+        "frequency_hz": 146.83,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.055,
+        "release_s": 0.5
+      },
+      "effects": [
+        {
+          "id": "warm_filter",
+          "type": "lowpass",
+          "cutoff_hz": 1650,
+          "order": 2
+        },
+        {
+          "id": "room",
+          "type": "reverb",
+          "feedback": 0.24,
+          "wet": 0.18,
+          "damping_hz": 2200
+        }
+      ]
+    },
+    {
+      "id": "brass_1",
+      "start_s": 0.06,
+      "length_s": 0.71,
+      "gain_db": -24,
+      "pan": 0.0,
+      "source": {
+        "type": "bandlimited_saw",
+        "frequency_hz": 220,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.055,
+        "release_s": 0.5
+      },
+      "effects": [
+        {
+          "id": "warm_filter",
+          "type": "lowpass",
+          "cutoff_hz": 1650,
+          "order": 2
+        },
+        {
+          "id": "room",
+          "type": "reverb",
+          "feedback": 0.24,
+          "wet": 0.18,
+          "damping_hz": 2200
+        }
+      ]
+    },
+    {
+      "id": "brass_2",
+      "start_s": 0.09,
+      "length_s": 0.71,
+      "gain_db": -24,
+      "pan": 0.12,
+      "source": {
+        "type": "bandlimited_saw",
+        "frequency_hz": 293.66,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.055,
+        "release_s": 0.5
+      },
+      "effects": [
+        {
+          "id": "warm_filter",
+          "type": "lowpass",
+          "cutoff_hz": 1650,
+          "order": 2
+        },
+        {
+          "id": "room",
+          "type": "reverb",
+          "feedback": 0.24,
+          "wet": 0.18,
+          "damping_hz": 2200
+        }
+      ]
+    },
+    {
+      "id": "fanfare_weight",
+      "start_s": 0,
+      "length_s": 0.43,
+      "gain_db": -11,
+      "pan": 0,
+      "source": {
+        "type": "chirp",
+        "start_hz": 150,
+        "end_hz": 55,
+        "curve": "exponential"
+      },
+      "envelope": {
+        "attack_s": 0.003,
+        "release_s": 0.422
+      },
+      "effects": []
+    },
+    {
+      "id": "fanfare_attack",
+      "start_s": 0.015,
+      "length_s": 0.12,
+      "gain_db": -20,
+      "pan": 0,
+      "source": {
+        "type": "noise",
+        "colour": "pink"
+      },
+      "envelope": {
+        "attack_s": 0.004,
+        "release_s": 0.115
+      },
+      "effects": [
+        {
+          "id": "tone_filter",
+          "type": "lowpass",
+          "cutoff_hz": 2600,
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "fanfare_low",
+      "start_s": 0.04,
+      "length_s": 0.73,
+      "gain_db": -22,
+      "pan": 0,
+      "source": {
+        "type": "sine",
+        "frequency_hz": 73.415,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.64
+      },
+      "effects": []
+    }
+  ],
+  "master": {
+    "mode": "peak_guard",
+    "sample_peak_ceiling_dbfs": -6,
+    "true_peak_target_dbtp": -1,
+    "true_peak_if_available": true
+  },
+  "exports": [
+    "wav_pcm24",
+    "ogg_vorbis"
+  ],
+  "provenance": {
+    "status": "ORIGINAL_PROCEDURAL",
+    "recipe_author": "ExpertPvP / ExpertSound",
+    "source_assets": []
+  }
+}

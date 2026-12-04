@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0.0",
+  "id": "expertpvp_glass_call",
+  "revision": 1,
+  "seed": 291701,
+  "label": "Стеклянный перелив",
+  "purpose": "Early duel acceptance notification; original procedural preset.",
+  "render": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "duration_s": 0.86,
+    "tail_s": 0,
+    "loop": false
+  },
+  "layers": [
+    {
+      "id": "glass_a",
+      "start_s": 0,
+      "length_s": 0.66,
+      "gain_db": -17,
+      "pan": -0.12,
+      "source": {
+        "type": "sine",
+        "frequency_hz": 1046.5,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.6
+      },
+      "effects": []
+    },
+    {
+      "id": "glass_b",
+      "start_s": 0.07,
+      "length_s": 0.66,
+      "gain_db": -23,
+      "pan": 0.12,
+      "source": {
+        "type": "sine",
+        "frequency_hz": 1568,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.6
+      },
+      "effects": []
+    },
+    {
+      "id": "body",
+      "start_s": 0.02,
+      "length_s": 0.4,
+      "gain_db": -23,
+      "pan": 0,
+      "source": {
+        "type": "sine",
+        "frequency_hz": 523.25,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.35
+      },
+      "effects": []
+    }
+  ],
+  "master": {
+    "mode": "peak_guard",
+    "sample_peak_ceiling_dbfs": -6,
+    "true_peak_target_dbtp": -1,
+    "true_peak_if_available": true
+  },
+  "exports": [
+    "wav_pcm24",
+    "ogg_vorbis"
+  ],
+  "provenance": {
+    "status": "ORIGINAL_PROCEDURAL",
+    "recipe_author": "ExpertPvP / ExpertSound",
+    "source_assets": []
+  }
+}

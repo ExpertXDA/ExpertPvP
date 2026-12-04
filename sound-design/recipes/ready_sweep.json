@@ -1,0 +1,84 @@
+{
+  "schema_version": "1.0.0",
+  "id": "expertpvp_ready_sweep",
+  "revision": 1,
+  "seed": 291702,
+  "label": "Нарастающий сигнал",
+  "purpose": "Early duel acceptance notification; original procedural preset.",
+  "render": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "duration_s": 0.8,
+    "tail_s": 0,
+    "loop": false
+  },
+  "layers": [
+    {
+      "id": "rising_air",
+      "start_s": 0,
+      "length_s": 0.48,
+      "gain_db": -19,
+      "pan": 0,
+      "source": {
+        "type": "chirp",
+        "start_hz": 380,
+        "end_hz": 1180,
+        "curve": "exponential"
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.15
+      },
+      "effects": []
+    },
+    {
+      "id": "arrival",
+      "start_s": 0.32,
+      "length_s": 0.36,
+      "gain_db": -17,
+      "pan": 0,
+      "source": {
+        "type": "sine",
+        "frequency_hz": 1174.66,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.29
+      },
+      "effects": []
+    },
+    {
+      "id": "ground",
+      "start_s": 0.32,
+      "length_s": 0.38,
+      "gain_db": -22,
+      "pan": 0,
+      "source": {
+        "type": "sine",
+        "frequency_hz": 587.33,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.31
+      },
+      "effects": []
+    }
+  ],
+  "master": {
+    "mode": "peak_guard",
+    "sample_peak_ceiling_dbfs": -6,
+    "true_peak_target_dbtp": -1,
+    "true_peak_if_available": true
+  },
+  "exports": [
+    "wav_pcm24",
+    "ogg_vorbis"
+  ],
+  "provenance": {
+    "status": "ORIGINAL_PROCEDURAL",
+    "recipe_author": "ExpertPvP / ExpertSound",
+    "source_assets": []
+  }
+}

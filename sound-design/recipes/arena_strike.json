@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0.0",
+  "id": "expertpvp_arena_strike",
+  "revision": 1,
+  "seed": 291704,
+  "label": "Удар арены",
+  "purpose": "Early duel acceptance notification; original procedural preset.",
+  "render": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "duration_s": 1.15,
+    "tail_s": 0,
+    "loop": false
+  },
+  "layers": [
+    {
+      "id": "steel_contact",
+      "start_s": 0,
+      "length_s": 0.055,
+      "gain_db": -12,
+      "pan": 0,
+      "source": {
+        "type": "noise",
+        "colour": "pink"
+      },
+      "envelope": {
+        "attack_s": 0.001,
+        "release_s": 0.052
+      },
+      "effects": [
+        {
+          "id": "tone_filter",
+          "type": "lowpass",
+          "cutoff_hz": 7600,
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "steel_modes",
+      "start_s": 0.008,
+      "length_s": 0.95,
+      "gain_db": -15,
+      "pan": 0,
+      "source": {
+        "type": "resonator_bank",
+        "modes": [
+          {
+            "frequency_hz": 540,
+            "decay_s": 0.19,
+            "amplitude": 1,
+            "phase_rad": 0
+          },
+          {
+            "frequency_hz": 883,
+            "decay_s": 0.28,
+            "amplitude": 0.72,
+            "phase_rad": 0
+          },
+          {
+            "frequency_hz": 1270,
+            "decay_s": 0.34,
+            "amplitude": 0.48,
+            "phase_rad": 0
+          },
+          {
+            "frequency_hz": 1920,
+            "decay_s": 0.22,
+            "amplitude": 0.3,
+            "phase_rad": 0
+          },
+          {
+            "frequency_hz": 3210,
+            "decay_s": 0.12,
+            "amplitude": 0.16,
+            "phase_rad": 0
+          }
+        ]
+      },
+      "envelope": {
+        "attack_s": 0.001,
+        "release_s": 0.7
+      },
+      "effects": []
+    },
+    {
+      "id": "impact_body",
+      "start_s": 0,
+      "length_s": 0.34,
+      "gain_db": -10,
+      "pan": 0,
+      "source": {
+        "type": "chirp",
+        "start_hz": 170,
+        "end_hz": 55,
+        "curve": "exponential"
+      },
+      "envelope": {
+        "attack_s": 0.003,
+        "release_s": 0.332
+      },
+      "effects": []
+    },
+    {
+      "id": "weight",
+      "start_s": 0.01,
+      "length_s": 0.24,
+      "gain_db": -19,
+      "pan": 0,
+      "source": {
+        "type": "noise",
+        "colour": "pink"
+      },
+      "envelope": {
+        "attack_s": 0.003,
+        "release_s": 0.23
+      },
+      "effects": [
+        {
+          "id": "tone_filter",
+          "type": "lowpass",
+          "cutoff_hz": 720,
+          "order": 2
+        }
+      ]
+    }
+  ],
+  "master": {
+    "mode": "peak_guard",
+    "sample_peak_ceiling_dbfs": -6,
+    "true_peak_target_dbtp": -1,
+    "true_peak_if_available": true
+  },
+  "exports": [
+    "wav_pcm24",
+    "ogg_vorbis"
+  ],
+  "provenance": {
+    "status": "ORIGINAL_PROCEDURAL",
+    "recipe_author": "ExpertPvP / ExpertSound",
+    "source_assets": []
+  }
+}

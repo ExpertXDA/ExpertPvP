@@ -1,0 +1,131 @@
+{
+  "schema_version": "1.0.0",
+  "id": "expertpvp_battle_drum",
+  "revision": 1,
+  "seed": 291705,
+  "label": "Боевые барабаны",
+  "purpose": "Early duel acceptance notification; original procedural preset.",
+  "render": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "duration_s": 1.15,
+    "tail_s": 0,
+    "loop": false
+  },
+  "layers": [
+    {
+      "id": "drum_first",
+      "start_s": 0,
+      "length_s": 0.28,
+      "gain_db": -10,
+      "pan": 0,
+      "source": {
+        "type": "chirp",
+        "start_hz": 155,
+        "end_hz": 61,
+        "curve": "exponential"
+      },
+      "envelope": {
+        "attack_s": 0.003,
+        "release_s": 0.272
+      },
+      "effects": []
+    },
+    {
+      "id": "skin_first",
+      "start_s": 0,
+      "length_s": 0.1,
+      "gain_db": -17,
+      "pan": 0,
+      "source": {
+        "type": "noise",
+        "colour": "pink"
+      },
+      "envelope": {
+        "attack_s": 0.002,
+        "release_s": 0.095
+      },
+      "effects": [
+        {
+          "id": "tone_filter",
+          "type": "lowpass",
+          "cutoff_hz": 1350,
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "drum_second",
+      "start_s": 0.24,
+      "length_s": 0.49,
+      "gain_db": -8,
+      "pan": 0,
+      "source": {
+        "type": "chirp",
+        "start_hz": 145,
+        "end_hz": 46,
+        "curve": "exponential"
+      },
+      "envelope": {
+        "attack_s": 0.003,
+        "release_s": 0.482
+      },
+      "effects": []
+    },
+    {
+      "id": "skin_second",
+      "start_s": 0.24,
+      "length_s": 0.17,
+      "gain_db": -16,
+      "pan": 0,
+      "source": {
+        "type": "noise",
+        "colour": "pink"
+      },
+      "envelope": {
+        "attack_s": 0.002,
+        "release_s": 0.165
+      },
+      "effects": [
+        {
+          "id": "tone_filter",
+          "type": "lowpass",
+          "cutoff_hz": 1100,
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "drum_room",
+      "start_s": 0.26,
+      "length_s": 0.6,
+      "gain_db": -23,
+      "pan": 0,
+      "source": {
+        "type": "sine",
+        "frequency_hz": 92,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.55
+      },
+      "effects": []
+    }
+  ],
+  "master": {
+    "mode": "peak_guard",
+    "sample_peak_ceiling_dbfs": -6,
+    "true_peak_target_dbtp": -1,
+    "true_peak_if_available": true
+  },
+  "exports": [
+    "wav_pcm24",
+    "ogg_vorbis"
+  ],
+  "provenance": {
+    "status": "ORIGINAL_PROCEDURAL",
+    "recipe_author": "ExpertPvP / ExpertSound",
+    "source_assets": []
+  }
+}

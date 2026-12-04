@@ -1,0 +1,138 @@
+{
+  "schema_version": "1.0.0",
+  "id": "expertpvp_energy_surge",
+  "revision": 1,
+  "seed": 291706,
+  "label": "Энергетический прорыв",
+  "purpose": "Early duel acceptance notification; original procedural preset.",
+  "render": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "duration_s": 1.25,
+    "tail_s": 0,
+    "loop": false
+  },
+  "layers": [
+    {
+      "id": "air_rise",
+      "start_s": 0,
+      "length_s": 0.39,
+      "gain_db": -12,
+      "pan": -0.15,
+      "source": {
+        "type": "noise",
+        "colour": "pink"
+      },
+      "envelope": {
+        "attack_s": 0.28,
+        "release_s": 0.1
+      },
+      "effects": [
+        {
+          "id": "tone_filter",
+          "type": "lowpass",
+          "cutoff_hz": 4000,
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "energy_body",
+      "start_s": 0.28,
+      "length_s": 0.54,
+      "gain_db": -19,
+      "pan": 0,
+      "source": {
+        "type": "fm",
+        "carrier_hz": 146.83,
+        "modulator_hz": 73.415,
+        "index": 3.2
+      },
+      "envelope": {
+        "attack_s": 0.007,
+        "release_s": 0.48
+      },
+      "effects": [
+        {
+          "id": "body_filter",
+          "type": "lowpass",
+          "cutoff_hz": 2100,
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "energy_impact",
+      "start_s": 0.28,
+      "length_s": 0.48,
+      "gain_db": -10,
+      "pan": 0,
+      "source": {
+        "type": "chirp",
+        "start_hz": 210,
+        "end_hz": 63,
+        "curve": "exponential"
+      },
+      "envelope": {
+        "attack_s": 0.003,
+        "release_s": 0.472
+      },
+      "effects": []
+    },
+    {
+      "id": "energy_crack",
+      "start_s": 0.28,
+      "length_s": 0.075,
+      "gain_db": -15,
+      "pan": 0.15,
+      "source": {
+        "type": "noise",
+        "colour": "pink"
+      },
+      "envelope": {
+        "attack_s": 0.001,
+        "release_s": 0.073
+      },
+      "effects": [
+        {
+          "id": "tone_filter",
+          "type": "lowpass",
+          "cutoff_hz": 6300,
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "afterglow",
+      "start_s": 0.3,
+      "length_s": 0.64,
+      "gain_db": -29,
+      "pan": 0,
+      "source": {
+        "type": "sine",
+        "frequency_hz": 587.33,
+        "phase_rad": 0
+      },
+      "envelope": {
+        "attack_s": 0.012,
+        "release_s": 0.59
+      },
+      "effects": []
+    }
+  ],
+  "master": {
+    "mode": "peak_guard",
+    "sample_peak_ceiling_dbfs": -6,
+    "true_peak_target_dbtp": -1,
+    "true_peak_if_available": true
+  },
+  "exports": [
+    "wav_pcm24",
+    "ogg_vorbis"
+  ],
+  "provenance": {
+    "status": "ORIGINAL_PROCEDURAL",
+    "recipe_author": "ExpertPvP / ExpertSound",
+    "source_assets": []
+  }
+}

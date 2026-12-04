@@ -1,0 +1,4 @@
+# Optional local QA/media tools; none are dependencies of the Minecraft mod.
+Pillow==11.2.1
+numpy==2.2.6
+SoundCard==0.4.6
